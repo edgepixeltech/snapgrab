@@ -1,0 +1,12 @@
+{
+  "addons": {
+    "snapgrab@edgepixeltech": {
+      "updates": [
+        {
+          "version": "1.8.0",
+          "update_link": "https://github.com/edgepixeltech/snapgrab/releases/download/v1.8.0/snapgrab-1.8.0.xpi"
+        }
+      ]
+    }
+  }
+}

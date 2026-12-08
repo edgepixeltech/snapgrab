@@ -1,0 +1,9 @@
+dist/
+__pycache__/
+web-ext-artifacts/
+# generated per machine by helper/install.ps1 / install.sh
+helper/helper_log.txt
+helper/snapgrab_helper.bat
+helper/dev.snapgrab.helper.*.json
+helper/helper_config.json
+.amo-upload-uuid

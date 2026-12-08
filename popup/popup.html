@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SnapGrab</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" class="logo" width="32" height="32">
+    <div class="brand">
+      <h1>SnapGrab</h1>
+      <p class="tag">Images, videos &amp; full galleries</p>
+    </div>
+    <span class="version" id="version"></span>
+  </header>
+
+  <div class="grab-row">
+    <button id="grab" class="grab" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M6 20h12"/></svg>
+      <span>Grab media from this tab</span>
+    </button>
+    <button id="grabAudio" class="grab-alt" type="button" title="Download only the audio of this tab's video">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+      <span>Audio</span>
+    </button>
+  </div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <button id="stopQueue" class="stop" type="button" hidden>Stop downloads</button>
+
+  <section class="card">
+    <h2>Save location</h2>
+    <div class="segmented" role="radiogroup" aria-label="Folder mode">
+      <label>
+        <input type="radio" name="folderMode" value="single">
+        <span>
+          <strong>Single folder</strong>
+          <small>Everything together</small>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="folderMode" value="separate">
+        <span>
+          <strong>Separate folders</strong>
+          <small>Images / Videos</small>
+        </span>
+      </label>
+    </div>
+
+    <label class="field">
+      <span>Folder inside Downloads</span>
+      <input type="text" id="baseFolder" spellcheck="false" autocomplete="off" placeholder="SnapGrab">
+    </label>
+
+    <label class="switch">
+      <input type="checkbox" id="groupBySite">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">
+        Group by site / username
+        <small>e.g. instagram.com/natgeo/</small>
+      </span>
+    </label>
+
+    <div class="paths" id="paths" aria-label="Where files will be saved"></div>
+  </section>
+
+  <section class="card">
+    <h2>Behaviour</h2>
+    <label class="field">
+      <span>Streamed video quality (YouTube, HLS, DASH)</span>
+      <select id="maxVideoHeight">
+        <option value="2160">Best up to 4K (2160p)</option>
+        <option value="1440">Best up to 1440p</option>
+        <option value="1080">Best up to 1080p</option>
+        <option value="720">Best up to 720p</option>
+        <option value="480">Best up to 480p</option>
+        <option value="360">Best up to 360p</option>
+      </select>
+    </label>
+    <label class="switch">
+      <input type="checkbox" id="skipDownloaded">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">
+        Skip files already downloaded
+        <small><span id="historySize">…</span> · use “Forget download history” to download something again</small>
+      </span>
+    </label>
+    <p class="help-row"><button type="button" id="clearHistory" class="link" hidden>Forget download history</button></p>
+    <label class="switch">
+      <input type="checkbox" id="hideFromHistory">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">
+        Keep SnapGrab downloads out of the browser's download list
+        <small>Files stay in your Downloads folder. SnapGrab then can't tell if you deleted one, so it still counts as downloaded: use “Forget download history” to get it again</small>
+      </span>
+    </label>
+    <label class="switch" id="hideBubbleRow">
+      <input type="checkbox" id="hideDownloadBubble">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">
+        Don't pop up the browser's downloads panel
+        <small>Hidden only while SnapGrab is downloading; it shows again when the queue ends. Other downloads in that time don't pop up either</small>
+      </span>
+    </label>
+    <p class="help" id="hideBubbleFirefox" hidden>To stop Firefox's downloads panel popping open: open <code>about:config</code>, find <code>browser.download.alwaysOpenPanel</code> and set it to <code>false</code>. Firefox doesn't let extensions change this.</p>
+    <label class="switch">
+      <input type="checkbox" id="showToasts">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">Show on-page status toasts</span>
+    </label>
+    <div class="row">
+      <label class="field inline">
+        <span>Skip images under</span>
+        <span class="unit"><input type="number" id="minImageSize" min="0" max="2000" step="10"> px</span>
+      </label>
+      <label class="field inline">
+        <span>Ask before more than</span>
+        <span class="unit"><input type="number" id="confirmAbove" min="0" max="1000" step="5"> items</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card helper">
+    <h2>SnapGrab Helper <span class="muted">(yt-dlp, optional)</span></h2>
+    <p class="helper-status" id="helperStatus">Checking…</p>
+    <div id="helperInstall" class="helper-install" hidden>
+      <p>Not needed for YouTube, which SnapGrab downloads by itself. Lets SnapGrab use <b>yt-dlp</b> on your computer for other sites it can't handle itself. One-time setup:</p>
+      <ol>
+        <li>Install yt-dlp (winget also installs ffmpeg and Deno): <code>winget install yt-dlp.yt-dlp</code></li>
+        <li>Run <code>helper\install.ps1</code> from the SnapGrab folder (right-click → <i>Run with PowerShell</i>). On macOS/Linux: <code>sh helper/install.sh --extension-id <span class="extid"></span></code></li>
+        <li>Restart the browser.</li>
+      </ol>
+      <p class="muted">Extension ID: <code class="extid"></code></p>
+    </div>
+    <label class="field">
+      <span>Use the helper</span>
+      <select id="helperMode">
+        <option value="fallback">When SnapGrab can't download it itself</option>
+        <option value="prefer">For all streaming video</option>
+        <option value="off">Never</option>
+      </select>
+    </label>
+    <label class="switch">
+      <input type="checkbox" id="helperCookies">
+      <span class="track" aria-hidden="true"></span>
+      <span class="label">
+        Use this site's login
+        <small>Gives yt-dlp the current site's cookies (never YouTube's) for sites that need you signed in</small>
+      </span>
+    </label>
+  </section>
+
+  <section class="card shortcut">
+    <div>
+      <h2>Keyboard shortcut</h2>
+      <p><kbd id="shortcut">Alt+Shift+D</kbd> <span class="muted">or right-click → SnapGrab</span></p>
+    </div>
+    <button type="button" id="changeShortcut" class="link">Change</button>
+  </section>
+  <p id="shortcutHelp" class="help" hidden></p>
+
+  <p id="permission" class="warn" hidden>
+    SnapGrab needs access to all sites to read media and capture video streams.
+    <button type="button" id="grant" class="link">Grant access</button>
+  </p>
+
+  <footer><span id="saved" class="saved" aria-live="polite"></span></footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
