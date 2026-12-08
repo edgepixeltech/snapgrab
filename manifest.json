@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SnapGrab",
   "short_name": "SnapGrab",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Save images, videos, audio and galleries: YouTube, Instagram, X, Facebook, HLS/DASH, and any yt-dlp site via the optional helper.",
   "icons": {
     "16": "icons/icon16.png",

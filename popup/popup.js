@@ -264,7 +264,11 @@ async function showHelperStatus() {
   try { info = await api.runtime.sendMessage({ type: 'SNAPGRAB_HELPER_STATUS' }); } catch (e) { info = { installed: false, error: String(e) }; }
   if (info?.installed && info.ytdlp) {
     el.className = 'helper-status ok';
-    el.textContent = `Connected · yt-dlp ${info.ytdlp.version || ''}${info.ffmpeg ? ' · ffmpeg' : ' · no ffmpeg (lower quality)'} · saves to ${info.downloads}`;
+    const simple = info.ffmpeg ? 'Connected' : 'Connected · install ffmpeg for best quality: winget install yt-dlp.FFmpeg';
+    // Testing details (versions, save folder) stay out of sight: double-click the status line to toggle them.
+    const details = `Connected · yt-dlp ${info.ytdlp.version || ''}${info.ffmpeg ? ' · ffmpeg' : ' · no ffmpeg (lower quality)'} · saves to ${info.downloads}`;
+    el.textContent = simple;
+    el.ondblclick = () => { el.textContent = el.textContent === simple ? details : simple; };
     $('helperInstall').hidden = true;
   } else if (info?.installed) {
     el.className = 'helper-status bad';
