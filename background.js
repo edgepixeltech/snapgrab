@@ -164,6 +164,34 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     api.storage.local.remove(HISTORY_KEY).then(() => sendResponse(true), () => sendResponse(false));
     return true;
   }
+  // History panel / sidebar. The background is the only writer of the library.
+  if (msg?.type === 'SNAPGRAB_LIB_REMOVE') {
+    const drop = new Set(msg.uids || []);
+    loadLibrary().then(() => {
+      library = library.filter((e) => !drop.has(e.uid));
+      saveLibrary();
+      sendResponse(true);
+    }, () => sendResponse(false));
+    return true;
+  }
+  if (msg?.type === 'SNAPGRAB_LIB_CLEAR') {
+    library = [];
+    api.storage.local.set({ [LIBRARY_KEY]: [] }).then(() => sendResponse(true), () => sendResponse(false));
+    return true;
+  }
+  if (msg?.type === 'SNAPGRAB_JOBS') {
+    const list = [];
+    for (const job of jobs.values()) {
+      if (job.finished) continue;
+      const remaining = Math.max(0, job.total - job.done - job.failed);
+      list.push({
+        tabId: job.tabId, label: job.label || '', title: job.streamTitle || '', remaining, done: job.done, total: job.total,
+        frac: job.mediaCount ? Math.min(1, Math.max(0, job.streamFrac || 0)) : null, cancelled: !!job.cancelled
+      });
+    }
+    sendResponse(list);
+    return false;
+  }
   if (msg?.type === 'SNAPGRAB_HISTORY_SIZE') {
     loadHistory().then((h) => sendResponse(h.size), () => sendResponse(0));
     return true;
@@ -976,7 +1004,7 @@ function helperToast(job, p) {
 }
 
 /** Run a helper item inside a download job; files are written by yt-dlp itself. */
-async function runHelperItem(job, item, settings, group) {
+async function runHelperItem(job, item, settings, group, where = {}) {
   const h = item.helper;
   const kind = h.audioOnly ? 'audio' : 'video';
   const req = {
@@ -1013,6 +1041,14 @@ async function runHelperItem(job, item, settings, group) {
   job.total += n - 1;
   job.done += n;
   if (out.existing) job.existing = (job.existing || 0) + n;
+  else {
+    for (const rel of out.files || []) {
+      addLibraryEntry({
+        title: out.title || h.title || rel.split('/').pop(), kind, site: where.site || siteOf(h.url), page: where.page || h.url,
+        path: rel, relative: true, size: null, did: null, listed: false, via: 'helper'
+      });
+    }
+  }
   job.helperFolder = out.files?.[0]?.split('/').slice(0, -1).join('/');
 }
 
@@ -1071,6 +1107,50 @@ async function recordDownloaded(key, downloadId) {
   history.delete(key); // re-insert: newest last, oldest dropped first
   history.set(key, { id: downloadId ?? null, t: Date.now() });
   saveHistory();
+}
+
+/* Library: what the History panel / sidebar lists (separate from the duplicate check above) */
+const LIBRARY_KEY = 'snapgrabLibrary';
+const LIBRARY_MAX = 3000;
+let library = null; // array, oldest first
+let libraryTimer = null;
+const downloadMeta = new Map(); // downloadId -> library entry draft, until the download finishes
+
+async function loadLibrary() {
+  if (library) return library;
+  try {
+    const { [LIBRARY_KEY]: stored } = await api.storage.local.get(LIBRARY_KEY);
+    library = Array.isArray(stored) ? stored : [];
+  } catch {
+    library = [];
+  }
+  return library;
+}
+
+function saveLibrary() {
+  clearTimeout(libraryTimer);
+  libraryTimer = setTimeout(() => {
+    if (library.length > LIBRARY_MAX) library.splice(0, library.length - LIBRARY_MAX);
+    api.storage.local.set({ [LIBRARY_KEY]: library }).catch(() => {});
+  }, 400);
+}
+
+async function addLibraryEntry(entry) {
+  await loadLibrary();
+  library.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: Date.now(), ...entry });
+  saveLibrary();
+}
+
+/** A browser download finished: read its final path and size before the list entry may be erased. */
+async function recordLibraryDownload(downloadId, meta, listed) {
+  let d = null;
+  try { [d] = await api.downloads.search({ id: downloadId }); } catch { /* not searchable here */ }
+  const size = d?.fileSize > 0 ? d.fileSize : d?.totalBytes > 0 ? d.totalBytes : null;
+  await addLibraryEntry({ ...meta, did: downloadId, path: d?.filename || meta.path || null, size, listed, via: 'browser' });
+}
+
+function siteOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
 function fnv(str) {
@@ -1175,10 +1255,11 @@ function downloadAll(tabId, items, res, settings, unresolved, skipped = 0) {
     updateSelfKeepAlive();
   }
   const width = String(items.length).length;
+  const pageP = api.tabs.get(tabId).then((t) => t?.url || null, () => null);
   items.forEach((item, i) => {
     let name = baseNameFor(item, i, res);
     if (!item.name && res.scope === 'gallery' && items.length > 1) name = `${String(i + 1).padStart(width, '0')}_${name}`;
-    job.queue.push({ item, res, settings, name });
+    job.queue.push({ item, res, settings, name, pageP });
     if (item.key) inflight.add(item.key);
   });
   job.items.push(...items);
@@ -1277,8 +1358,11 @@ async function pumpQueue(job) {
 }
 
 /** One queued item: stream jobs run to the end here; plain files are handed to the downloads API. */
-async function runTask(job, { item, res, settings, name }) {
+async function runTask(job, { item, res, settings, name, pageP }) {
   const tabId = job.tabId;
+  const ytId = item.stream?.type === 'youtube' ? item.stream.videoId : null;
+  const page = ytId ? `https://www.youtube.com/watch?v=${ytId}` : (await pageP) || null;
+  const site = siteOf(page || item.url || '');
   const fail = (e) => {
     if (item.key) inflight.delete(item.key); // never recorded: it can be grabbed again
     if (job.cancelled || isCancelled(e)) { job.total--; job.cancelledCount++; return; }
@@ -1301,7 +1385,7 @@ async function runTask(job, { item, res, settings, name }) {
   }
   if (item.helper) {
     try {
-      await runHelperItem(job, item, settings, res.group);
+      await runHelperItem(job, item, settings, res.group, { page: page || item.helper.url, site });
       if (item.key) { inflight.delete(item.key); recordDownloaded(item.key, null); }
     } catch (e) {
       console.warn('SnapGrab: helper download failed', e);
@@ -1329,6 +1413,7 @@ async function runTask(job, { item, res, settings, name }) {
         const fname = [...folderParts(item.audioOnly ? 'audio' : 'video', settings, group), `${sanitizeSegment(stem, 150)}${f.suffix || ''}.${f.ext}`].join('/');
         const id = await startDownload({ url: f.url, filename: fname, conflictAction: 'uniquify', saveAs: false });
         downloadJob.set(id, job.id);
+        downloadMeta.set(id, { title: out.title || stem, kind: f.ext === 'm4a' || f.ext === 'mp3' || item.audioOnly ? 'audio' : 'video', site, page, path: fname });
         if (k === 0 && item.key) downloadKey.set(id, item.key);
         if (earlyDone.has(id)) settle(id, earlyDone.get(id).state, earlyDone.get(id).error);
         else settleUntracked(id);
@@ -1340,7 +1425,7 @@ async function runTask(job, { item, res, settings, name }) {
       const fb = settings.helperMode !== 'off' ? helperFallbackFor(item, res, e) : null;
       if (fb && helperUsable(await helperStatus())) {
         try {
-          await runHelperItem(job, { ...item, helper: { ...fb, storeId: undefined } }, settings, res.group);
+          await runHelperItem(job, { ...item, helper: { ...fb, storeId: undefined } }, settings, res.group, { page, site });
           if (item.key) { inflight.delete(item.key); recordDownloaded(item.key, null); }
           return;
         } catch (e2) {
@@ -1358,6 +1443,7 @@ async function runTask(job, { item, res, settings, name }) {
     if (revoke) job.revokes.push(revoke);
     const id = await startDownload({ url, filename, conflictAction: 'uniquify', saveAs: false });
     downloadJob.set(id, job.id);
+    downloadMeta.set(id, { title: item.title || name, kind: item.kind === 'audio' ? 'audio' : item.kind === 'video' ? 'video' : 'image', site, page, path: filename });
     if (item.key) downloadKey.set(id, item.key);
     if (earlyDone.has(id)) settle(id, earlyDone.get(id).state, earlyDone.get(id).error);
     else settleUntracked(id);
@@ -1407,13 +1493,23 @@ function settle(downloadId, state, error) {
   }
   const jobId = downloadJob.get(downloadId);
   const job = jobs.get(jobId);
-  if (!job) return;
+  const meta = downloadMeta.get(downloadId);
+  downloadMeta.delete(downloadId);
+  if (!job) {
+    if (state === 'complete' && meta) recordLibraryDownload(downloadId, meta, true);
+    return;
+  }
   downloadJob.delete(downloadId);
   if (state === 'complete') job.done++;
   else if (userCancelled) { job.total--; job.cancelledCount++; }
   else job.failed++;
   // Only the list entry goes; the file stays where it was saved. Failed downloads stay listed.
-  if (state === 'complete' && job.hideFromHistory) api.downloads.erase?.({ id: downloadId })?.catch(() => {});
+  // The library entry is read first: once erased, the browser no longer knows the file's path and size.
+  if (state === 'complete') {
+    const erase = () => { if (job.hideFromHistory) api.downloads.erase?.({ id: downloadId })?.catch(() => {}); };
+    if (meta) recordLibraryDownload(downloadId, meta, !job.hideFromHistory).finally(erase);
+    else erase();
+  }
   const finished = job.done + job.failed;
   api.action.setBadgeText({ tabId: job.tabId, text: finished < job.total ? String(job.total - finished) : '' }).catch(() => {});
   // Stream items show their own progress; this one is for plain files (images, direct videos).

@@ -262,3 +262,9 @@ footer { min-height: 16px; text-align: right; }
 .stop[hidden] { display: none; }
 .stop:disabled { opacity: .6; cursor: default; }
 .switch[hidden] { display: none; }
+
+.history-btn {
+  padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.history-btn:hover { border-color: var(--accent-a); }

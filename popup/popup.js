@@ -172,6 +172,17 @@ function bind() {
     btn.hidden = true;
     btn.disabled = false;
   });
+  // History: Firefox sidebar, Chrome/Edge side panel, otherwise (Android) a page in a tab.
+  // The sidebar / side panel only open straight from a click, so nothing is awaited before them.
+  $('openHistory').addEventListener('click', () => {
+    if (api.sidebarAction?.open) {
+      api.sidebarAction.open().then(() => window.close(), openHistoryTab);
+    } else if (api.sidePanel?.open && popupWindowId != null) {
+      api.sidePanel.open({ windowId: popupWindowId }).then(() => window.close(), openHistoryTab);
+    } else {
+      openHistoryTab();
+    }
+  });
   $('grab').addEventListener('click', () => grab(false));
   $('grabAudio').addEventListener('click', () => grab(true));
   $('grabAll').addEventListener('click', () => grab(false, true));
@@ -211,6 +222,7 @@ async function init() {
 
   try {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    popupWindowId = tab?.windowId ?? null;
     const host = tab?.url && new URL(tab.url).hostname.replace(/^www\./, '');
     if (host && /^https?:/.test(tab.url)) siteExample = host;
     // Audio-only and "all videos" are built in for YouTube only.
@@ -248,6 +260,11 @@ async function init() {
 }
 
 let activeTabId = null;
+let popupWindowId = null;
+
+function openHistoryTab() {
+  api.tabs.create({ url: api.runtime.getURL('history/history.html') }).then(() => window.close(), () => {});
+}
 
 /** "Stop downloads" while this tab has a SnapGrab queue running. */
 async function showQueue() {

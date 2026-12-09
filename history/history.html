@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SnapGrab history</title>
+  <link rel="stylesheet" href="history.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="" width="24" height="24">
+    <h1>SnapGrab</h1>
+    <span class="count" id="count"></span>
+  </header>
+
+  <section id="active" class="active" hidden aria-live="polite"></section>
+
+  <div class="tools">
+    <input type="search" id="search" placeholder="Search title, site or file" autocomplete="off" spellcheck="false">
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" class="chip on" data-kind="">All</button>
+      <button type="button" class="chip" data-kind="video">Videos</button>
+      <button type="button" class="chip" data-kind="audio">Audio</button>
+      <button type="button" class="chip" data-kind="image">Images</button>
+    </div>
+  </div>
+
+  <p class="note" id="hiddenNote" hidden>
+    Files whose download SnapGrab removed from the browser's list can't be opened from here: use
+    <b>Copy path</b>. To open them from here in future, turn off “Keep SnapGrab downloads out of the
+    browser's download list” in SnapGrab's settings.
+  </p>
+
+  <main id="list" class="list"></main>
+  <button type="button" id="more" class="more" hidden>Show more</button>
+  <p id="empty" class="empty" hidden>Nothing downloaded yet. What SnapGrab saves will appear here.</p>
+
+  <footer class="foot">
+    <button type="button" id="clear" class="link danger" hidden>Clear list</button>
+    <span class="muted">Clearing the list doesn't delete any files.</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="history.js"></script>
+</body>
+</html>
