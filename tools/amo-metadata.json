@@ -1,0 +1,17 @@
+{
+  "categories": ["download-management", "photos-music-videos"],
+  "summary": {
+    "en-US": "Save videos, audio, images and whole galleries in one click: YouTube, Instagram, X, Facebook and streaming video (HLS/DASH). Nothing else to install. Download history in the sidebar, queue, no duplicates."
+  },
+  "description": {
+    "en-US": "SnapGrab saves the media on the page you're looking at. Click the toolbar button or right-click → SnapGrab.\n\n<b>What it saves</b>\n• YouTube videos (up to 1080p by default) and audio, built in, with nothing else to install\n• Every video on a YouTube channel, playlist or search page in one go\n• Whole Instagram, X (Twitter) and Facebook posts, including every photo in a gallery\n• Streaming video (HLS / DASH), joined into one file inside your browser\n• Plain images and videos on any site\n\n<b>Built for big jobs</b>\n• Download queue per tab, with progress, MB and speed, and a Cancel button\n• Never downloads the same thing twice\n• Paces YouTube downloads and explains when YouTube blocks your network for a while\n\n<b>Download history in the sidebar</b>\nEverything SnapGrab saved, grouped by day, with search and Videos / Audio / Images filters. Open a file, show it in its folder, or go back to the page it came from. Downloads in progress appear at the top with a Stop button. Open it from the popup's History button or View → Sidebar → SnapGrab.\n\n<b>Your files, your folders</b>\nChoose a folder inside Downloads, keep images and videos apart, or group by site and account.\n\n<b>Optional helper</b>\nFor sites SnapGrab can't handle by itself, an optional helper uses yt-dlp on your computer. It's never needed for YouTube.\n\n<b>Privacy</b>\nSnapGrab collects no data, has no account and no analytics, and talks to no server of its own. It only contacts the sites you download from.\n\nPlease only download content you have the right to save, and respect each site's terms."
+  },
+  "homepage": { "en-US": "https://github.com/edgepixeltech/snapgrab" },
+  "support_url": { "en-US": "https://github.com/edgepixeltech/snapgrab/issues" },
+  "version": {
+    "license": "MIT",
+    "release_notes": {
+      "en-US": "First release on addons.mozilla.org: download history (sidebar), All videos on this page, Firefox for Android groundwork."
+    }
+  }
+}

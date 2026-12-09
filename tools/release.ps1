@@ -1,10 +1,12 @@
 # Builds SnapGrab release files into D:\snapgrab\dist.
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1          -> unsigned builds only
 #   $env:WEB_EXT_API_KEY='user:...'; $env:WEB_EXT_API_SECRET='...'
-#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Sign    -> also a Mozilla-signed .xpi
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Sign    -> also a Mozilla-signed .xpi (self-hosted)
+#   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Listed  -> submit to addons.mozilla.org (public
+#       listing, text from tools\amo-metadata.json). Built without update_url, which listed add-ons may not have.
 # Keys come from addons.mozilla.org > Developer Hub > Manage API Keys. They are read from the
 # environment only and never written to disk.
-param([switch]$Sign)
+param([switch]$Sign, [switch]$Listed)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $dist = Join-Path $root 'dist'
@@ -41,6 +43,29 @@ try {
     if ($LASTEXITCODE) { throw 'web-ext sign failed' }
     $xpi = Get-ChildItem $dist -Filter '*.xpi' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     Move-Item -Force $xpi.FullName (Join-Path $dist "snapgrab-$version.xpi")
+  }
+
+  # 4. addons.mozilla.org public listing. Mozilla reviews it; web-ext waits up to 15 minutes for approval
+  #    and downloads the signed file if it arrives in time (otherwise it's on the add-on's Developer Hub page).
+  if ($Listed) {
+    if (-not $env:WEB_EXT_API_KEY -or -not $env:WEB_EXT_API_SECRET) {
+      throw 'Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET first.'
+    }
+    $stage = Join-Path $dist 'amo-src'
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+    & npx --yes web-ext@10.9.0 build --source-dir . --artifacts-dir $dist --overwrite-dest `
+        --filename 'amo-src.zip' --ignore-files @ignore
+    if ($LASTEXITCODE) { throw 'web-ext build failed' }
+    Expand-Archive (Join-Path $dist 'amo-src.zip') $stage
+    Remove-Item (Join-Path $dist 'amo-src.zip')
+    & node (Join-Path $PSScriptRoot 'strip-update-url.js') (Join-Path $stage 'manifest.json')
+    if ($LASTEXITCODE) { throw 'could not prepare the store manifest' }
+    & npx --yes web-ext@10.9.0 sign --source-dir $stage --artifacts-dir $dist --channel listed `
+        --amo-metadata (Join-Path $PSScriptRoot 'amo-metadata.json')
+    if ($LASTEXITCODE) { throw 'web-ext sign (listed) failed' }
+    $xpi = Get-ChildItem $dist -Filter '*.xpi' | Where-Object { $_.Name -notlike 'snapgrab-*' } |
+      Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($xpi) { Move-Item -Force $xpi.FullName (Join-Path $dist "snapgrab-$version-amo.xpi") }
   }
 } finally { Pop-Location }
 

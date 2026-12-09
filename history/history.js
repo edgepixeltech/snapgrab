@@ -12,11 +12,8 @@ let query = '';
 let shown = PAGE;
 let helperDir = null;    // absolute folder the helper saves into (for its relative paths)
 
-const ICONS = {
-  video: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
-  audio: '<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
-  image: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>'
-};
+// Icons are <template id="icon-..."> elements in history.html.
+const ICONS = { video: 1, audio: 1, image: 1 };
 
 const canOpen = typeof api.downloads?.open === 'function';
 const canShow = typeof api.downloads?.show === 'function';
@@ -105,7 +102,7 @@ function renderItem(e) {
 
   const icon = document.createElement('div');
   icon.className = `icon ${e.kind || 'video'}`;
-  icon.innerHTML = ICONS[e.kind] || ICONS.video; // fixed markup above, no page data
+  icon.appendChild(document.getElementById(`icon-${ICONS[e.kind] ? e.kind : 'video'}`).content.cloneNode(true));
   row.appendChild(icon);
 
   const body = document.createElement('div');
