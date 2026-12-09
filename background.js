@@ -44,7 +44,11 @@ async function getSettings() {
 /* Context menu + keyboard shortcut                                    */
 /* ------------------------------------------------------------------ */
 
+// Firefox for Android has no context menus and no keyboard shortcuts: there SnapGrab is driven from the popup.
+const hasMenus = !!api.contextMenus?.create;
+
 async function createMenus() {
+  if (!hasMenus) return;
   try { await api.contextMenus.removeAll(); } catch { /* ignore */ }
   const add = (props) => api.contextMenus.create(props, () => void api.runtime.lastError);
   const ALL = ['page', 'image', 'video', 'audio', 'link', 'frame', 'selection'];
@@ -96,7 +100,7 @@ if (menusApi) {
 
 const MENU_IDS = new Set([MENU_ID, AUDIO_MENU_ID, ALL_MENU_ID]);
 
-api.contextMenus.onClicked.addListener((info, tab) => {
+if (hasMenus) api.contextMenus.onClicked.addListener((info, tab) => {
   if (!MENU_IDS.has(info.menuItemId)) return;
   runGrab(tab, {
     source: 'menu',
@@ -109,7 +113,7 @@ api.contextMenus.onClicked.addListener((info, tab) => {
   });
 });
 
-api.commands.onCommand.addListener(async (command, tab) => {
+if (api.commands?.onCommand) api.commands.onCommand.addListener(async (command, tab) => {
   if (command !== COMMAND_ID) return;
   if (!tab) [tab] = await api.tabs.query({ active: true, currentWindow: true });
   runGrab(tab, { source: 'shortcut' });
@@ -171,7 +175,7 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type !== 'SNAPGRAB_RUN') return false;
   (async () => {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-    return runGrab(tab, { source: 'popup', audioOnly: !!msg.audioOnly });
+    return runGrab(tab, { source: 'popup', audioOnly: !!msg.audioOnly, allVideos: !!msg.allVideos });
   })().then(sendResponse, (e) => sendResponse({ ok: false, error: String(e?.message || e) }));
   return true;
 });
@@ -1327,6 +1331,7 @@ async function runTask(job, { item, res, settings, name }) {
         downloadJob.set(id, job.id);
         if (k === 0 && item.key) downloadKey.set(id, item.key);
         if (earlyDone.has(id)) settle(id, earlyDone.get(id).state, earlyDone.get(id).error);
+        else settleUntracked(id);
       }
       if (!job.queue.length) toast(tabId, { state: 'busy', text: 'Saving to your Downloads…', sub: job.mediaCount > 1 ? '' : job.streamTitle, progress: 1 });
     } catch (e) {
@@ -1355,6 +1360,7 @@ async function runTask(job, { item, res, settings, name }) {
     downloadJob.set(id, job.id);
     if (item.key) downloadKey.set(id, item.key);
     if (earlyDone.has(id)) settle(id, earlyDone.get(id).state, earlyDone.get(id).error);
+    else settleUntracked(id);
   } catch (e) {
     console.warn('SnapGrab: download failed', filename, e);
     job.failed++;
@@ -1376,10 +1382,17 @@ function cancelTab(tabId) {
   job.cancelledCount += dropped.length;
   if (job.current) job.current.cancelled = true;
   try { job.current?.abort?.(); } catch { /* already done */ }
-  for (const [id, jid] of downloadJob) if (jid === job.id) api.downloads.cancel(id).catch(() => {});
+  for (const [id, jid] of downloadJob) if (jid === job.id) api.downloads.cancel?.(id)?.catch(() => {});
   toast(tabId, { state: 'busy', text: 'Stopping…' });
   maybeFinish(job);
   return true;
+}
+
+// Browsers that can't report download progress (possibly Firefox for Android): count the download as
+// finished after a pause, long enough for the browser to read the file before SnapGrab frees its memory.
+function settleUntracked(downloadId) {
+  if (api.downloads.onChanged) return;
+  setTimeout(() => { if (downloadJob.has(downloadId)) settle(downloadId, 'complete'); }, 30_000);
 }
 
 function settle(downloadId, state, error) {
@@ -1400,7 +1413,7 @@ function settle(downloadId, state, error) {
   else if (userCancelled) { job.total--; job.cancelledCount++; }
   else job.failed++;
   // Only the list entry goes; the file stays where it was saved. Failed downloads stay listed.
-  if (state === 'complete' && job.hideFromHistory) api.downloads.erase({ id: downloadId }).catch(() => {});
+  if (state === 'complete' && job.hideFromHistory) api.downloads.erase?.({ id: downloadId })?.catch(() => {});
   const finished = job.done + job.failed;
   api.action.setBadgeText({ tabId: job.tabId, text: finished < job.total ? String(job.total - finished) : '' }).catch(() => {});
   // Stream items show their own progress; this one is for plain files (images, direct videos).
@@ -1477,7 +1490,7 @@ function notify(message) {
   } catch { /* notifications unavailable */ }
 }
 
-api.downloads.onChanged.addListener((delta) => {
+api.downloads.onChanged?.addListener((delta) => {
   const state = delta.state?.current;
   if (state !== 'complete' && state !== 'interrupted') return;
   const error = delta.error?.current || '';

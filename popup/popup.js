@@ -113,7 +113,7 @@ function bind() {
   // Only Chromium browsers let an extension hide the downloads bubble; Firefox gets instructions.
   const canHideBubble = typeof api.downloads?.setUiOptions === 'function';
   $('hideBubbleRow').hidden = !canHideBubble;
-  $('hideBubbleFirefox').hidden = canHideBubble || !isFirefox;
+  $('hideBubbleFirefox').hidden = canHideBubble || !isFirefox || document.body.classList.contains('mobile');
   $('clearHistory').addEventListener('click', async () => {
     await api.runtime.sendMessage({ type: 'SNAPGRAB_CLEAR_HISTORY' }).catch(() => {});
     showHistorySize();
@@ -130,14 +130,14 @@ function bind() {
     save({ helperCookies: on });
   });
 
-  const grab = async (audioOnly) => {
-    const btn = $(audioOnly ? 'grabAudio' : 'grab');
+  const grab = async (audioOnly, allVideos = false) => {
+    const btn = $(allVideos ? 'grabAll' : audioOnly ? 'grabAudio' : 'grab');
     const status = $('status');
-    $('grab').disabled = $('grabAudio').disabled = true;
+    $('grab').disabled = $('grabAudio').disabled = $('grabAll').disabled = true;
     status.className = 'status';
-    status.textContent = audioOnly ? 'Looking for audio in this tab…' : 'Scanning this tab…';
+    status.textContent = audioOnly ? 'Looking for audio in this tab…' : allVideos ? 'Finding the videos on this page…' : 'Scanning this tab…';
     try {
-      const res = await api.runtime.sendMessage({ type: 'SNAPGRAB_RUN', audioOnly });
+      const res = await api.runtime.sendMessage({ type: 'SNAPGRAB_RUN', audioOnly, allVideos });
       if (res?.ok) {
         const extra = res.skipped ? ` (${res.skipped} already downloaded, skipped)` : '';
         status.textContent = `${res.queued ? 'Added to the queue:' : 'Downloading'} ${res.label} to Downloads/${res.folder}${extra}`;
@@ -158,7 +158,7 @@ function bind() {
         status.textContent = msg;
       }
     } finally {
-      $('grab').disabled = $('grabAudio').disabled = false;
+      $('grab').disabled = $('grabAudio').disabled = $('grabAll').disabled = false;
       btn.blur();
     }
   };
@@ -174,6 +174,7 @@ function bind() {
   });
   $('grab').addEventListener('click', () => grab(false));
   $('grabAudio').addEventListener('click', () => grab(true));
+  $('grabAll').addEventListener('click', () => grab(false, true));
 
   $('changeShortcut').addEventListener('click', async () => {
     const help = $('shortcutHelp');
@@ -212,12 +213,24 @@ async function init() {
     const [tab] = await api.tabs.query({ active: true, currentWindow: true });
     const host = tab?.url && new URL(tab.url).hostname.replace(/^www\./, '');
     if (host && /^https?:/.test(tab.url)) siteExample = host;
-    // Audio-only downloads are built in for YouTube only.
-    $('grabAudio').hidden = !/(^|\.)(youtube\.com|youtube-nocookie\.com)$/i.test(host || '');
-  } catch { $('grabAudio').hidden = true; }
+    // Audio-only and "all videos" are built in for YouTube only.
+    const yt = /(^|\.)(youtube\.com|youtube-nocookie\.com)$/i.test(host || '');
+    $('grabAudio').hidden = $('grabAll').hidden = !yt;
+  } catch { $('grabAudio').hidden = $('grabAll').hidden = true; }
+
+  // Firefox for Android: no keyboard shortcuts, no right-click menu, no helper (native apps can't be
+  // reached), and no downloads panel setting. Hide what can't work there.
+  try {
+    if ((await api.runtime.getPlatformInfo()).os === 'android') {
+      document.body.classList.add('mobile');
+      $('shortcutCard').hidden = $('shortcutHelp').hidden = $('helperCard').hidden = true;
+      $('hideBubbleRow').hidden = $('hideBubbleFirefox').hidden = true;
+    }
+  } catch { /* desktop */ }
 
   try {
-    const commands = await api.commands.getAll();
+    const commands = await api.commands?.getAll?.();
+    if (!commands) throw new Error('no shortcuts');
     const cmd = commands.find((c) => c.name === 'snapgrab-download');
     $('shortcut').textContent = cmd?.shortcut || 'Not set';
   } catch { /* keep default label */ }

@@ -82,6 +82,16 @@ h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
 .grab-alt[hidden] { display: none; }
 .grab-alt:hover { border-color: var(--accent-a); }
 .grab-alt:disabled { opacity: 0.6; cursor: default; }
+.grab-all {
+  display: block; width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: var(--radius);
+  border: 1px solid var(--line); background: var(--card-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.grab-all[hidden] { display: none; }
+.grab-all:hover { border-color: var(--accent-a); }
+.grab-all:disabled { opacity: 0.6; cursor: default; }
+/* Firefox for Android shows the popup as a full-width sheet. */
+body.mobile { width: auto; }
+.card[hidden] { display: none; }
 .grab-alt svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .helper h2 .muted { font-weight: 400; text-transform: none; letter-spacing: 0; }

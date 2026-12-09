@@ -26,6 +26,7 @@
       <span>Audio</span>
     </button>
   </div>
+  <button id="grabAll" class="grab-all" type="button" hidden>All videos on this page</button>
   <p id="status" class="status" role="status" aria-live="polite"></p>
   <button id="stopQueue" class="stop" type="button" hidden>Stop downloads</button>
 
@@ -121,7 +122,7 @@
     </div>
   </section>
 
-  <section class="card helper">
+  <section class="card helper" id="helperCard">
     <h2>SnapGrab Helper <span class="muted">(yt-dlp, optional)</span></h2>
     <p class="helper-status" id="helperStatus">Checking…</p>
     <div id="helperInstall" class="helper-install" hidden>
@@ -151,7 +152,7 @@
     </label>
   </section>
 
-  <section class="card shortcut">
+  <section class="card shortcut" id="shortcutCard">
     <div>
       <h2>Keyboard shortcut</h2>
       <p><kbd id="shortcut">Alt+Shift+D</kbd> <span class="muted">or right-click → SnapGrab</span></p>
