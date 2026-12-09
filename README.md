@@ -119,14 +119,15 @@ A temporary add-on is removed when Firefox closes; use the signed `.xpi` from Re
 #### Making a release
 
 1. Raise `version` in `manifest.json`.
-2. Build and sign (API keys from addons.mozilla.org → Developer Hub → Manage API Keys):
+2. Build and submit the Firefox version to addons.mozilla.org (API keys from Developer Hub → Manage API Keys):
    ```powershell
    $env:WEB_EXT_API_KEY='user:...'; $env:WEB_EXT_API_SECRET='...'
-   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Sign
+   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Listed
    ```
-   This writes `snapgrab-<version>.xpi`, `snapgrab-<version>-chromium.zip` and `snapgrab-helper-<version>.zip` to `dist\`.
-3. Create a GitHub release tagged `v<version>` and attach the three files.
-4. Add the new version to `updates.json` and push it. Installed Firefox copies pick it up within a day.
+   Mozilla reviews it; Firefox users get it through the store's automatic updates once it's approved. The listing text is in `tools\amo-metadata.json`. The script also writes `snapgrab-<version>-chromium.zip` and `snapgrab-helper-<version>.zip` to `dist\`.
+3. Create a GitHub release tagged `v<version>` with the Chromium and helper zips (and the store-signed `.xpi`, if you like).
+
+`updates.json` only serves Firefox copies installed from GitHub before SnapGrab moved to the store (up to 1.9.0): their last update is 1.9.1 from the store, after which the store updates them.
 
 ---
 
