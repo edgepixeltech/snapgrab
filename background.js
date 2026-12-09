@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS = {
   audioFormat: 'm4a',       // audio-only downloads: 'm4a' (original stream) | 'mp3' (helper + ffmpeg)
   helperCookies: false,     // let yt-dlp use this site's cookies (for sites you're logged in to)
   skipDownloaded: true,     // don't download what SnapGrab already saved (and is still on disk)
-  hideFromHistory: true,    // remove finished SnapGrab downloads from the browser's download list (files stay)
+  hideFromHistory: false,   // remove finished SnapGrab downloads from the browser's download list (files stay; History can't open them then)
   hideDownloadBubble: true  // Chrome/Edge/Brave/Vivaldi: hide the browser's download bubble while SnapGrab downloads
 };
 

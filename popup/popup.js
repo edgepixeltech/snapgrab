@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   audioFormat: 'm4a',
   helperCookies: false,
   skipDownloaded: true,
-  hideFromHistory: true,
+  hideFromHistory: false,
   hideDownloadBubble: true
 };
 
