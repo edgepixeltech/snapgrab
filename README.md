@@ -75,15 +75,15 @@ There's no build step. The folder loads into either browser as it is.
 
 ## Install
 
-Downloads are on the [Releases page](https://github.com/edgepixeltech/snapgrab/releases/latest).
+Firefox: get SnapGrab from [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aa77f6e38268434b8019/). Chrome, Edge and Brave: download it from the [Releases page](https://github.com/edgepixeltech/snapgrab/releases/latest).
 
-### Mozilla Firefox (142 or newer): signed, updates itself
+### Mozilla Firefox (142 or newer): from Firefox Add-ons, updates itself
 
-1. On the Releases page, click **`snapgrab-<version>.xpi`**.
+1. Open [SnapGrab on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aa77f6e38268434b8019/) and click **Add to Firefox**.
 2. Firefox asks to add SnapGrab. Click **Add**.
 3. Open the SnapGrab popup. If it shows *"SnapGrab needs access to all sites"*, click **Grant access**.
 
-The file is signed by Mozilla, so it stays installed after a restart, and Firefox installs new versions automatically.
+Firefox installs new versions automatically. If you installed SnapGrab from GitHub earlier, it moves to the store version by itself.
 
 ### Google Chrome, Edge, Brave and other Chromium browsers
 
@@ -114,7 +114,7 @@ To update after you change the code, click the reload icon ⟳ on the SnapGrab c
 3. Select the `manifest.json` file inside the `snapgrab` folder.
 4. Open the SnapGrab popup. If it shows *"SnapGrab needs access to all sites"*, click **Grant access**. Firefox can treat MV3 host permissions as opt-in, and SnapGrab needs them to read pages and capture video streams. You can also allow it under `about:addons` → SnapGrab → **Permissions**.
 
-A temporary add-on is removed when Firefox closes; use the signed `.xpi` from Releases to keep it installed.
+A temporary add-on is removed when Firefox closes; install SnapGrab from Firefox Add-ons to keep it.
 
 #### Making a release
 

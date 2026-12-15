@@ -9,6 +9,11 @@
         {
           "version": "1.9.0",
           "update_link": "https://github.com/edgepixeltech/snapgrab/releases/download/v1.9.0/snapgrab-1.9.0.xpi"
+        },
+        {
+          "version": "1.9.1",
+          "update_link": "https://addons.mozilla.org/firefox/downloads/file/5377205/aa77f6e38268434b8019-1.9.1.xpi",
+          "update_hash": "sha256:8d28a7a1ef19c749765e9f1c0b261785d6a4211c58bdbb6f1953d7ed65b0a87b"
         }
       ]
     }
